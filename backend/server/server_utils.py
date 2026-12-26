@@ -246,6 +246,8 @@ async def handle_start_command(websocket, data: str, manager):
         if t_key:
             byok_overrides["TAVILY_API_KEY"] = t_key
             byok_overrides["RETRIEVER"] = "tavily,arxiv"
+        elif not os.getenv("TAVILY_API_KEY", "").strip():
+            byok_overrides["RETRIEVER"] = "duckduckgo,arxiv"
         if prov == "openai" and (o_key or os.getenv("OPENAI_API_KEY")):
             byok_overrides["FAST_LLM"] = "openai:gpt-4o-mini"
             byok_overrides["SMART_LLM"] = "openai:gpt-4o-mini"
