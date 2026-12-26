@@ -74,12 +74,12 @@ export default function MobileLayout({
             <a href="/classic" className="flex items-center">
               <img
                 src="/img/gptr-logo.png"
-                alt="GPT Researcher"
+                alt="FactByte"
                 width={30}
                 height={30}
                 className="rounded-md mr-2"
               />
-              <span className="font-medium text-gray-200 text-sm">GPT Researcher</span>
+              <span className="font-medium text-gray-200 text-sm">FactByte</span>
             </a>
           </div>
           
@@ -296,7 +296,7 @@ export default function MobileLayout({
       {/* Footer */}
       <footer className="mt-auto py-3 px-4 text-center border-t border-gray-800/40 bg-gray-900/80 backdrop-blur-sm">
         <div className="flex items-center justify-center gap-5 mb-3">
-          <a href="https://gptr.dev" target="_blank" className="text-gray-400 hover:text-teal-400 transition-colors">
+          <a href="https://factbyte.vercel.app" target="_blank" className="text-gray-400 hover:text-teal-400 transition-colors">
             <svg 
               xmlns="http://www.w3.org/2000/svg" 
               viewBox="0 0 24 24" 
@@ -311,7 +311,7 @@ export default function MobileLayout({
               <polyline points="9 22 9 12 15 12 15 22" />
             </svg>
           </a>
-          <a href="https://github.com/assafelovic/gpt-researcher" target="_blank" className="text-gray-400 hover:text-gray-300 transition-colors">
+          <a href="https://github.com/vishvam26/FactByte" target="_blank" className="text-gray-400 hover:text-gray-300 transition-colors">
             <img
               src="/img/github.svg"
               alt="GitHub"
@@ -329,7 +329,7 @@ export default function MobileLayout({
               className="w-5 h-5"
             />
           </a>
-          <a href="https://hub.docker.com/r/gptresearcher/gpt-researcher" target="_blank" className="text-gray-400 hover:text-gray-300 transition-colors">
+          <a href="https://github.com/vishvam26/FactByte" target="_blank" className="text-gray-400 hover:text-gray-300 transition-colors">
             <img
               src="/img/docker.svg"
               alt="Docker"
@@ -340,7 +340,7 @@ export default function MobileLayout({
           </a>
         </div>
         <div className="text-xs text-gray-400">
-          © {new Date().getFullYear()} GPT Researcher. All rights reserved.
+          © {new Date().getFullYear()} FactByte. All rights reserved.
         </div>
       </footer>
       

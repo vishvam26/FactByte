@@ -24,7 +24,7 @@ export const DEFAULT_BRIEF: BriefValue = {
 
 export const REPORT_TYPE_VALUES = ['research_report', 'detailed_report', 'deep', 'multi_agents'];
 export const SOURCE_VALUES = ['web', 'local', 'hybrid'];
-/** The tones in `gpt_researcher/utils/enum.py`. */
+/** The tones in `factbyte_core/utils/enum.py`. */
 export const TONE_VALUES = [
   'Objective',
   'Formal',

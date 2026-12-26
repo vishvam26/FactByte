@@ -12,8 +12,8 @@ RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
 MAX_CONTENT_BYTES = 10 * 1024 * 1024  # Skip pages larger than 10MB
 STREAM_CHUNK_BYTES = 64 * 1024
 TRANSPARENT_RESEARCH_USER_AGENT = (
-    "GPT-Researcher/1.0 "
-    "(+https://github.com/assafelovic/gpt-researcher; source retrieval)"
+    "FactByte/1.0 "
+    "(+https://github.com/vishvam26/FactByte; source retrieval)"
 )
 
 
@@ -138,7 +138,7 @@ class BeautifulSoupScraper:
                 self._close_response(response)
                 logger.warning(
                     f"Got HTTP 403 for {self.link}, retrying once with a "
-                    "transparent GPT Researcher identity"
+                    "transparent FactByte identity"
                 )
                 retry_with_transparent_identity = True
                 continue

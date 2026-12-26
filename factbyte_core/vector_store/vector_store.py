@@ -9,7 +9,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 class VectorStoreWrapper:
     """
-    A Wrapper for LangchainVectorStore to handle GPT-Researcher Document Type
+    A Wrapper for LangchainVectorStore to handle FactByte Document Type
     """
     def __init__(self, vector_store : VectorStore):
         self.vector_store = vector_store
@@ -27,7 +27,7 @@ class VectorStoreWrapper:
         self.vector_store.add_documents(splitted_documents)
     
     def _create_langchain_documents(self, data: List[Dict[str, str]]) -> List[Document]:
-        """Convert GPT Researcher Document to Langchain Document.
+        """Convert FactByte Document to Langchain Document.
 
         Skip non-dict rows and entries without usable ``raw_content``. Missing
         ``url`` still yields a document with empty source rather than KeyError.

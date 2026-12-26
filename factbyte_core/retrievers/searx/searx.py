@@ -17,7 +17,7 @@ from urllib.parse import urljoin
 # that function's classification logic (bug fixes, new bookkeeping) is
 # inherited automatically. The truncated snippet is only ever used for
 # that classification decision and early-stage sub-query planning -- once
-# a URL takes the real scrape path, gpt-researcher fetches and uses the
+# a URL takes the real scrape path, FactByte fetches and uses the
 # actual page content, not this snippet.
 _MAX_PREFETCHED_LEN = 100
 

@@ -1,4 +1,4 @@
-"""Vision analyzer skill for GPT Researcher.
+"""Vision analyzer skill for FactByte.
 
 This module provides the VisionAnalyzer class that adds visual evidence to
 the research context. Scraped pages already yield image URLs, but until now
@@ -303,7 +303,7 @@ class VisionAnalyzer:
     async def _download(self, url: str) -> bytes:
         """Download ``url``, checking every hop and stopping at the size cap."""
         headers = {
-            "User-Agent": "Mozilla/5.0 (compatible; gpt-researcher)",
+            "User-Agent": "Mozilla/5.0 (compatible; FactByte)",
             # A small compressed body could expand far beyond the cap :-)
             "Accept-Encoding": "identity",
         }

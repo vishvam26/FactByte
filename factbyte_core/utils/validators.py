@@ -1,4 +1,4 @@
-"""Pydantic validation models for GPT Researcher."""
+"""Pydantic validation models for FactByte."""
 
 from typing import List
 

@@ -163,7 +163,7 @@ ALLOWED_ORIGINS = (
         "http://127.0.0.1:3000",
         "http://localhost:3001",
         "http://127.0.0.1:3001",
-        "https://app.gptr.dev",
+        "https://factbyte.vercel.app",
     ]
 )
 
@@ -223,7 +223,7 @@ async def api_root():
 
 @app.get("/.well-known/agent-discovery.json")
 async def agent_discovery(request: Request):
-    """Advertise GPT Researcher services via the Agent Discovery Protocol."""
+    """Advertise FactByte services via the Agent Discovery Protocol."""
     origin = str(request.base_url).rstrip("/")
     domain = request.url.hostname or request.headers.get("host", "")
     contact = os.getenv("AGENT_DISCOVERY_CONTACT")

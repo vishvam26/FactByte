@@ -25,7 +25,7 @@ class MCPClientManager:
     Manages MCP client lifecycle and configuration.
     
     Responsible for:
-    - Converting GPT Researcher MCP configs to langchain format
+    - Converting FactByte MCP configs to langchain format
     - Creating and managing MultiServerMCPClient instances
     - Handling client cleanup and resource management
     """
@@ -35,7 +35,7 @@ class MCPClientManager:
         Initialize the MCP client manager.
         
         Args:
-            mcp_configs: List of MCP server configurations from GPT Researcher
+            mcp_configs: List of MCP server configurations from FactByte
         """
         self.mcp_configs = mcp_configs or []
         self._client = None
@@ -43,7 +43,7 @@ class MCPClientManager:
 
     def convert_configs_to_langchain_format(self) -> Dict[str, Dict[str, Any]]:
         """
-        Convert GPT Researcher MCP configs to langchain-mcp-adapters format.
+        Convert FactByte MCP configs to langchain-mcp-adapters format.
         
         Returns:
             Dict[str, Dict[str, Any]]: Server configurations for MultiServerMCPClient
@@ -51,7 +51,7 @@ class MCPClientManager:
         server_configs = {}
         
         for i, config in enumerate(self.mcp_configs):
-            # GPT Researcher MCP configs are dicts; tolerate list/json drift so
+            # FactByte MCP configs are dicts; tolerate list/json drift so
             # a single bad entry cannot AttributeError the whole conversion.
             if not isinstance(config, dict):
                 logger.warning(

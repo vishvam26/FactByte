@@ -1,4 +1,4 @@
-"""GetXAPI X/Twitter retriever for GPT Researcher."""
+"""GetXAPI X/Twitter retriever for FactByte."""
 
 import json
 import os
@@ -11,7 +11,7 @@ class GetXAPISearch:
     GetXAPI X/Twitter search retriever.
 
     Searches tweets via the GetXAPI REST API and returns results in the
-    standard {title, href, body} format used by all GPT Researcher retrievers.
+    standard {title, href, body} format used by all FactByte retrievers.
 
     Set GETXAPI_API_KEY in your environment. Get one at https://getxapi.com
     """
@@ -57,7 +57,7 @@ class GetXAPISearch:
         req = urllib.request.Request(url, headers={
             "Authorization": f"Bearer {self.api_key}",
             "Accept": "application/json",
-            "User-Agent": "gpt-researcher/1.0",
+            "User-Agent": "FactByte/1.0",
         })
 
         with urllib.request.urlopen(req, timeout=15) as resp:

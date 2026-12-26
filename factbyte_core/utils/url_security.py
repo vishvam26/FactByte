@@ -1,4 +1,4 @@
-"""URL security utilities for GPT Researcher.
+"""URL security utilities for FactByte.
 
 These helpers protect the scraping and document-loading pipelines against
 Server-Side Request Forgery (SSRF) and arbitrary local-file reads when the URLs

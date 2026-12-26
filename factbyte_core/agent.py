@@ -1,4 +1,4 @@
-"""GPT Researcher agent module.
+"""FactByte agent module.
 
 This module provides the main GPTResearcher class that orchestrates
 autonomous research and report generation using LLMs and web search.
@@ -74,7 +74,7 @@ def _count_embedded_images(report: str, available_images: list) -> int:
 
 
 class GPTResearcher:
-    """Main GPT Researcher agent class.
+    """Main FactByte agent class.
 
     This class orchestrates the entire research process including
     web searching, content scraping, context management, and
@@ -125,7 +125,7 @@ class GPTResearcher:
         **kwargs
     ):
         """
-        Initialize a GPT Researcher instance.
+        Initialize a FactByte instance.
         
         Args:
             query (str): The research query or question.

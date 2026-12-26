@@ -1,4 +1,4 @@
-"""GroundRoute search retriever for GPT Researcher.
+"""GroundRoute search retriever for FactByte.
 
 GroundRoute routes each query across multiple web-search engines (Serper, Brave,
 Exa, Tavily, Firecrawl, Perplexity), picks the cheapest that meets a quality bar,

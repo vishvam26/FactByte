@@ -15,7 +15,7 @@ class XquikSearch:
     Xquik X/Twitter search retriever.
 
     Searches tweets via the Xquik REST API and returns results in the
-    standard {title, href, body} format used by all GPT Researcher retrievers.
+    standard {title, href, body} format used by all FactByte retrievers.
 
     Set XQUIK_API_KEY in your environment. Get one at https://xquik.com
     """
@@ -65,7 +65,7 @@ class XquikSearch:
         req = urllib.request.Request(url, headers={
             "X-API-Key": self.api_key,
             "Accept": "application/json",
-            "User-Agent": "gpt-researcher/1.0",
+            "User-Agent": "FactByte/1.0",
         })
 
         with urllib.request.urlopen(req, timeout=15) as resp:

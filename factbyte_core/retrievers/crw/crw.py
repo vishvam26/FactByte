@@ -1,4 +1,4 @@
-"""fastCRW API search retriever for GPT Researcher.
+"""fastCRW API search retriever for FactByte.
 
 This module provides the CRWRetriever class for performing web searches
 using fastCRW, a Firecrawl-compatible web data engine (single binary;

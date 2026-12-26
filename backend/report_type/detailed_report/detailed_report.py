@@ -47,7 +47,7 @@ class DetailedReport:
         self.research_id = self._generate_research_id(query)
         
         # Initialize researcher with optional MCP parameters
-        gpt_researcher_params = {
+        researcher_params = {
             "query": self.query,
             "query_domains": self.query_domains,
             "report_type": "research_report",
@@ -64,13 +64,13 @@ class DetailedReport:
 
         # Add MCP and budget parameters if provided
         if mcp_configs is not None:
-            gpt_researcher_params["mcp_configs"] = mcp_configs
+            researcher_params["mcp_configs"] = mcp_configs
         if mcp_strategy is not None:
-            gpt_researcher_params["mcp_strategy"] = mcp_strategy
+            researcher_params["mcp_strategy"] = mcp_strategy
         if max_cost is not None:
-            gpt_researcher_params["max_cost"] = max_cost
+            researcher_params["max_cost"] = max_cost
 
-        self.factbyte_core = GPTResearcher(**gpt_researcher_params)
+        self.factbyte_core = GPTResearcher(**researcher_params)
 
         # Override max_search_results_per_query if provided by user
         if max_search_results is not None:

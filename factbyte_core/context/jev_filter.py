@@ -56,11 +56,11 @@ def _concurrency() -> asyncio.Semaphore:
 
 
 def _user_agent() -> str:
-    """``gpt-researcher/<version>``, or the bare name when the package isn't installed (e.g. Docker)."""
+    """``FactByte/<version>``, or the bare name when the package isn't installed (e.g. Docker)."""
     try:
-        return f"gpt-researcher/{version('gpt-researcher')}"
+        return f"FactByte/{version('FactByte')}"
     except PackageNotFoundError:
-        return "gpt-researcher"
+        return "FactByte"
 
 
 class JevError(RuntimeError):
