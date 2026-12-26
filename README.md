@@ -95,7 +95,6 @@ FactByte/
 │   │   └── _components/         # HomeScreen, VerifyScreen, ResearchHQ, MouseRobot, Settings, ApiKeyModal
 │   └── public/favicon.svg       # Custom geometric FactByte icon
 ├── .env.example                 # Example environment template
-├── .env.free-tech.example       # Free Ollama + DuckDuckGo + arXiv template
 ├── requirements.txt             # Minimal free Python dependencies
 └── .gitignore                   # Protects .env, data/, outputs/, node_modules/
 ```
