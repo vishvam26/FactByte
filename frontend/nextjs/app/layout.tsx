@@ -8,12 +8,12 @@ import Script from 'next/script';
 
 const inter = Lexend({ subsets: ["latin"] });
 
-let title = "GPT Researcher";
+let title = "FactByte — Tech Research & AI Verifier";
 let description =
-  "LLM based autonomous agent that conducts local and web research on any topic and generates a comprehensive report with citations.";
-let url = "https://github.com/assafelovic/gpt-researcher";
-let ogimage = "/favicon.ico";
-let sitename = "GPT Researcher";
+  "All-technology deep research agent and free local AI verifier for photos, videos, and text. Powered by Gemini Free Tier, DuckDuckGo, arXiv, OpenCV & Next.js.";
+let url = "https://factbyte.vercel.app";
+let ogimage = "/og-image.jpg";
+let sitename = "FactByte";
 
 export const metadata: Metadata = {
   metadataBase: new URL(url),
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   description,
   manifest: '/manifest.json',
   icons: {
-    icon: [{ url: '/favicon.ico', sizes: 'any' }],
+    icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
     apple: '/apple-touch-icon.png',
   },
   appleWebApp: {
@@ -51,7 +51,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: '#111827',
+  themeColor: '#E8E9DF',
 };
 
 export default function RootLayout({
