@@ -232,6 +232,34 @@ async def handle_start_command(websocket, data: str, manager):
     # The report files share the log's unique name :-)
     sanitized_filename = Path(logs_handler.log_file).stem
 
+    # Apply per-user BYOK keys for this session only (never written to disk/shared .env)
+    byok_overrides: dict[str, str | None] = {}
+    if isinstance(headers, dict):
+        g_key = str(headers.get("google_api_key") or "").strip()
+        o_key = str(headers.get("openai_api_key") or "").strip()
+        t_key = str(headers.get("tavily_api_key") or "").strip()
+        prov = str(headers.get("llm_provider") or "").strip().lower()
+        if g_key:
+            byok_overrides["GOOGLE_API_KEY"] = g_key
+        if o_key:
+            byok_overrides["OPENAI_API_KEY"] = o_key
+        if t_key:
+            byok_overrides["TAVILY_API_KEY"] = t_key
+            byok_overrides["RETRIEVER"] = "tavily,arxiv"
+        if prov == "openai" and (o_key or os.getenv("OPENAI_API_KEY")):
+            byok_overrides["FAST_LLM"] = "openai:gpt-4o-mini"
+            byok_overrides["SMART_LLM"] = "openai:gpt-4o-mini"
+            byok_overrides["STRATEGIC_LLM"] = "openai:gpt-4o-mini"
+        elif prov == "gemini" and (g_key or os.getenv("GOOGLE_API_KEY")):
+            byok_overrides["FAST_LLM"] = "google_genai:gemini-2.5-flash"
+            byok_overrides["SMART_LLM"] = "google_genai:gemini-2.5-flash"
+            byok_overrides["STRATEGIC_LLM"] = "google_genai:gemini-2.5-flash"
+
+    prev_env = {k: os.environ.get(k) for k in byok_overrides}
+    for k, v in byok_overrides.items():
+        if v is not None:
+            os.environ[k] = v
+
     try:
         report = await manager.start_streaming(
             task,
@@ -260,6 +288,12 @@ async def handle_start_command(websocket, data: str, manager):
             "output": "Research stopped before it finished.",
         })
         raise
+    finally:
+        for k, old_val in prev_env.items():
+            if old_val is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = old_val
     # Add JSON log path to file_paths
     file_paths["json"] = os.path.relpath(logs_handler.log_file)
     await send_file_paths(websocket, file_paths)

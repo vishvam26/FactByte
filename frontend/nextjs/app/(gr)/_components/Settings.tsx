@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { reportLabel, type BriefValue } from '@/lib/research/brief';
 import { MCP_PRESETS, checkMcp, formatMcp, mcpPlaceholders, togglePreset } from '@/lib/research/mcp';
+import { clearUserKeys, getUserKeys, saveUserKeys } from '@/lib/research/userKeys';
 import { MCP_STRATEGIES, REPORT_TYPES, SOURCES, SitesEditor, TONES, type Option } from './Brief';
 import { useBackend, type BackendStatus } from './backend';
 import { closeSettings, openSettings, useBrief, useSettingsTab, type SettingsTab } from './preferences';
@@ -339,7 +340,6 @@ function DocumentsPanel({ brief, onChange }: { brief: BriefValue; onChange: (bri
 }
 
 function ApiKeysPanel() {
-  const backend = useBackend();
   const [provider, setProvider] = useState<'gemini' | 'openai'>('gemini');
   const [geminiKey, setGeminiKey] = useState('');
   const [openaiKey, setOpenaiKey] = useState('');
@@ -348,59 +348,62 @@ function ApiKeysPanel() {
     has_gemini: boolean;
     has_openai: boolean;
     has_tavily: boolean;
-    provider: string;
-  } | null>(null);
-  const [saving, setSaving] = useState(false);
+  }>({ has_gemini: false, has_openai: false, has_tavily: false });
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
   useEffect(() => {
-    if (!backend.host || backend.status !== 'online') return;
-    fetch(`${backend.host.replace(/\/+$/, '')}/api/config/keys`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!d) return;
-        setStatus(d);
-        setProvider(d.provider === 'openai' ? 'openai' : 'gemini');
-      })
-      .catch(() => {});
-  }, [backend.host, backend.status]);
+    const saved = getUserKeys();
+    setProvider(saved.provider);
+    setStatus({
+      has_gemini: Boolean(saved.google_api_key),
+      has_openai: Boolean(saved.openai_api_key),
+      has_tavily: Boolean(saved.tavily_api_key),
+    });
+  }, []);
 
-  const save = async (e: React.FormEvent) => {
+  const save = (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     setMsg('');
     setErr('');
-    try {
-      const res = await fetch(`${backend.host.replace(/\/+$/, '')}/api/config/keys`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          provider,
-          google_api_key: geminiKey || null,
-          openai_api_key: openaiKey || null,
-          tavily_api_key: tavilyKey || null,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.detail || `Error ${res.status}`);
-      setStatus(data);
-      setGeminiKey('');
-      setOpenaiKey('');
-      setTavilyKey('');
-      setMsg('API keys saved to local .env and activated immediately.');
-    } catch (e2) {
-      setErr(e2 instanceof Error ? e2.message : String(e2));
-    } finally {
-      setSaving(false);
+    const current = getUserKeys();
+    if (provider === 'openai' && !(openaiKey.trim() || current.openai_api_key)) {
+      setErr('Please enter an OpenAI API key to use OpenAI mode.');
+      return;
     }
+    const merged = saveUserKeys({
+      provider,
+      ...(geminiKey.trim() ? { google_api_key: geminiKey } : {}),
+      ...(openaiKey.trim() ? { openai_api_key: openaiKey } : {}),
+      ...(tavilyKey.trim() ? { tavily_api_key: tavilyKey } : {}),
+    });
+    setStatus({
+      has_gemini: Boolean(merged.google_api_key),
+      has_openai: Boolean(merged.openai_api_key),
+      has_tavily: Boolean(merged.tavily_api_key),
+    });
+    setGeminiKey('');
+    setOpenaiKey('');
+    setTavilyKey('');
+    setMsg('Saved privately in your browser only — never stored on the server.');
+  };
+
+  const clearAll = () => {
+    clearUserKeys();
+    setStatus({ has_gemini: false, has_openai: false, has_tavily: false });
+    setProvider('gemini');
+    setGeminiKey('');
+    setOpenaiKey('');
+    setTavilyKey('');
+    setMsg('Cleared all API keys from this browser.');
+    setErr('');
   };
 
   return (
-    <Section title="API Keys &amp; Models" hint="Saved locally to .env (never committed to GitHub).">
+    <Section title="API Keys &amp; Models" hint="Stored privately in YOUR browser only (BYOK).">
       <p className="mt-2 text-[13.5px] leading-relaxed text-ink-2">
         Use a <strong>Free Google Gemini API key</strong> to run FactByte research at ₹0 / $0 with DuckDuckGo &amp; arXiv.
-        Or optionally add OpenAI / Tavily keys for premium research quality.
+        Or optionally add OpenAI / Tavily keys for premium research quality. Your keys stay <strong>only in this browser</strong> and are never saved on the shared server.
       </p>
 
       {/* Step-by-step guide */}
@@ -425,7 +428,7 @@ function ApiKeysPanel() {
         </ol>
       </div>
 
-      <form onSubmit={(e) => void save(e)} className="mt-5 space-y-4">
+      <form onSubmit={save} className="mt-5 space-y-4">
         <div>
           <span className="block font-code text-[10.5px] uppercase tracking-[0.12em] text-ink-3">Active Provider</span>
           <div className="mt-2 inline-flex border border-rule bg-paper p-0.5">
@@ -449,13 +452,13 @@ function ApiKeysPanel() {
         <label className="block">
           <span className="flex items-center justify-between font-code text-[10.5px] uppercase tracking-[0.12em] text-ink-3">
             <span>Google Gemini API Key (Free)</span>
-            <span className={status?.has_gemini ? 'text-ink' : 'text-alert'}>{status?.has_gemini ? '✓ Set' : 'Not set'}</span>
+            <span className={status.has_gemini ? 'text-ink' : 'text-alert'}>{status.has_gemini ? '✓ Saved in browser' : 'Not set'}</span>
           </span>
           <input
             type="password"
             value={geminiKey}
             onChange={(e) => setGeminiKey(e.target.value)}
-            placeholder={status?.has_gemini ? '•••••••• (already saved — enter new to replace)' : 'AIza...'}
+            placeholder={status.has_gemini ? '•••••••• (saved — enter new to replace)' : 'AIza...'}
             className="gr-input mt-1.5 h-10 w-full bg-paper px-3 font-code text-[12.5px] outline-none shadow-[inset_0_0_0_1px_rgba(46,61,40,0.24)] focus:shadow-[inset_0_0_0_1px_#2E3D28]"
           />
         </label>
@@ -463,13 +466,13 @@ function ApiKeysPanel() {
         <label className="block">
           <span className="flex items-center justify-between font-code text-[10.5px] uppercase tracking-[0.12em] text-ink-3">
             <span>OpenAI API Key (Optional Premium)</span>
-            <span className="text-ink-3">{status?.has_openai ? '✓ Set' : 'Optional'}</span>
+            <span className="text-ink-3">{status.has_openai ? '✓ Saved in browser' : 'Optional'}</span>
           </span>
           <input
             type="password"
             value={openaiKey}
             onChange={(e) => setOpenaiKey(e.target.value)}
-            placeholder={status?.has_openai ? '•••••••• (already saved)' : 'sk-...'}
+            placeholder={status.has_openai ? '•••••••• (saved)' : 'sk-...'}
             className="gr-input mt-1.5 h-10 w-full bg-paper px-3 font-code text-[12.5px] outline-none shadow-[inset_0_0_0_1px_rgba(46,61,40,0.24)] focus:shadow-[inset_0_0_0_1px_#2E3D28]"
           />
         </label>
@@ -477,13 +480,13 @@ function ApiKeysPanel() {
         <label className="block">
           <span className="flex items-center justify-between font-code text-[10.5px] uppercase tracking-[0.12em] text-ink-3">
             <span>Tavily Search Key (Optional Premium Search)</span>
-            <span className="text-ink-3">{status?.has_tavily ? '✓ Set' : 'Uses free DuckDuckGo'}</span>
+            <span className="text-ink-3">{status.has_tavily ? '✓ Saved in browser' : 'Uses free DuckDuckGo'}</span>
           </span>
           <input
             type="password"
             value={tavilyKey}
             onChange={(e) => setTavilyKey(e.target.value)}
-            placeholder={status?.has_tavily ? '•••••••• (already saved)' : 'tvly-...'}
+            placeholder={status.has_tavily ? '•••••••• (saved)' : 'tvly-...'}
             className="gr-input mt-1.5 h-10 w-full bg-paper px-3 font-code text-[12.5px] outline-none shadow-[inset_0_0_0_1px_rgba(46,61,40,0.24)] focus:shadow-[inset_0_0_0_1px_#2E3D28]"
           />
         </label>
@@ -491,10 +494,12 @@ function ApiKeysPanel() {
         {err && <p className="text-[13px] text-alert">{err}</p>}
         {msg && <p className="text-[13px] font-medium text-ink">✓ {msg}</p>}
 
-        <div className="flex items-center justify-between gap-4 pt-1">
-          <span className="text-[12px] text-ink-3">Media &amp; Text Verifier work with zero API keys.</span>
-          <button type="submit" disabled={saving || backend.status === 'offline'} className="gr-btn h-10">
-            {saving ? 'Saving…' : 'Save keys'}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <button type="button" onClick={clearAll} className="gr-btn-line h-10">
+            Clear keys
+          </button>
+          <button type="submit" className="gr-btn h-10">
+            Save in browser
           </button>
         </div>
       </form>

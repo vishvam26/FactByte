@@ -1,13 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { getUserKeys, hasLocalUserKey, saveUserKeys } from '@/lib/research/userKeys';
 import { useBackend } from './backend';
 
 const DISMISS_KEY = 'factbyte-api-modal-dismissed';
 
 /**
- * Small first-open popup asking users to add their FREE Gemini API key
- * (or optional OpenAI / Tavily premium keys). Auto-skips if already configured.
+ * First-open BYOK (Bring Your Own Key) popup.
+ * Keys are saved ONLY in this user's own browser localStorage —
+ * never written to or shared across users on the deployed server.
  */
 export default function ApiKeyModal() {
   const backend = useBackend();
@@ -16,21 +18,22 @@ export default function ApiKeyModal() {
   const [geminiKey, setGeminiKey] = useState('');
   const [openaiKey, setOpenaiKey] = useState('');
   const [tavilyKey, setTavilyKey] = useState('');
-  const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
 
   useEffect(() => {
-    if (!backend.host || backend.status !== 'online') return;
-    if (typeof window !== 'undefined' && localStorage.getItem(DISMISS_KEY) === '1') return;
+    if (typeof window === 'undefined') return;
+    if (localStorage.getItem(DISMISS_KEY) === '1') return;
+    if (hasLocalUserKey(getUserKeys())) return;
 
-    fetch(`${backend.host.replace(/\/+$/, '')}/api/config/keys`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { configured?: boolean } | null) => {
-        if (d && !d.configured) {
-          setOpen(true);
-        }
-      })
-      .catch(() => {});
+    // Also skip if the backend itself already has a local .env key (e.g. local dev)
+    if (backend.host && backend.status === 'online') {
+      fetch(`${backend.host.replace(/\/+$/, '')}/api/config/keys`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { configured?: boolean } | null) => {
+          if (d && !d.configured) setOpen(true);
+        })
+        .catch(() => setOpen(true));
+    }
   }, [backend.host, backend.status]);
 
   if (!open) return null;
@@ -39,34 +42,29 @@ export default function ApiKeyModal() {
     try {
       localStorage.setItem(DISMISS_KEY, '1');
     } catch {
-      // ignore storage errors
+      // ignore
     }
     setOpen(false);
   };
 
-  const save = async (e: React.FormEvent) => {
+  const save = (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     setErr('');
-    try {
-      const res = await fetch(`${backend.host.replace(/\/+$/, '')}/api/config/keys`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          provider,
-          google_api_key: geminiKey || null,
-          openai_api_key: openaiKey || null,
-          tavily_api_key: tavilyKey || null,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.detail || `Error ${res.status}`);
-      dismiss();
-    } catch (e2) {
-      setErr(e2 instanceof Error ? e2.message : String(e2));
-    } finally {
-      setSaving(false);
+    if (provider === 'openai' && !openaiKey.trim()) {
+      setErr('Please enter your OpenAI API key to use OpenAI mode.');
+      return;
     }
+    if (provider === 'gemini' && !geminiKey.trim() && !openaiKey.trim()) {
+      setErr('Please enter your free Gemini API key.');
+      return;
+    }
+    saveUserKeys({
+      provider,
+      google_api_key: geminiKey,
+      openai_api_key: openaiKey,
+      tavily_api_key: tavilyKey,
+    });
+    dismiss();
   };
 
   return (
@@ -75,14 +73,14 @@ export default function ApiKeyModal() {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Connect API Key"
+        aria-label="Connect your own API key"
         className="gr-in relative w-full max-w-[460px] border border-rule bg-paper-hi p-6 shadow-[0_32px_70px_-30px_rgba(46,61,40,0.55)]"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="font-code text-[10.5px] uppercase tracking-[0.14em] text-ink-3">Welcome to FactByte</p>
             <h2 className="mt-1 font-display text-[24px] font-semibold leading-tight text-ink">
-              Add Your API Key
+              Bring Your Own API Key
             </h2>
           </div>
           <button type="button" onClick={dismiss} aria-label="Close" className="grid h-8 w-8 place-items-center text-[20px] text-ink-2 hover:text-ink">
@@ -92,7 +90,7 @@ export default function ApiKeyModal() {
 
         <div className="mt-4 border border-sage/70 bg-sage/15 p-3 text-[12.5px] leading-relaxed text-ink-2">
           <p className="font-code text-[10px] font-semibold uppercase tracking-[0.12em] text-ink">
-            Free Gemini Key (Recommended)
+            Free Gemini Key (30 sec setup)
           </p>
           <p className="mt-1">
             Visit{' '}
@@ -104,11 +102,11 @@ export default function ApiKeyModal() {
             >
               aistudio.google.com/app/apikey
             </a>{' '}
-            → click <strong>Create API key</strong> → paste below. You can also add OpenAI/Tavily for premium research.
+            → click <strong>Create API key</strong> → paste below. Your key stays <strong>only in your browser</strong>.
           </p>
         </div>
 
-        <form onSubmit={(e) => void save(e)} className="mt-4 space-y-3">
+        <form onSubmit={save} className="mt-4 space-y-3">
           <div className="inline-flex border border-rule bg-paper p-0.5">
             <button
               type="button"
@@ -156,8 +154,8 @@ export default function ApiKeyModal() {
             <button type="button" onClick={dismiss} className="text-[12.5px] font-medium text-ink-3 hover:text-ink">
               Skip for now
             </button>
-            <button type="submit" disabled={saving || (!geminiKey.trim() && !openaiKey.trim())} className="gr-btn h-10">
-              {saving ? 'Saving…' : 'Save & Start'}
+            <button type="submit" disabled={!geminiKey.trim() && !openaiKey.trim()} className="gr-btn h-10">
+              Save &amp; Start
             </button>
           </div>
         </form>

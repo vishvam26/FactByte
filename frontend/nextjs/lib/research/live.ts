@@ -2,6 +2,7 @@ import { v4 as uuid } from 'uuid';
 import { getHost } from '@/helpers/getHost';
 import { startPayload, type BriefValue } from './brief';
 import { parseEvent, type ResearchEvent } from './events';
+import { buildKeyHeaders } from './userKeys';
 import { reportsStore, saveReport, updateReport, type StoredChatMessage, type StoredReport } from './reports';
 import { reduceRun } from './run';
 
@@ -119,7 +120,11 @@ function connect(id: string) {
 
   socket.onopen = () => {
     opened = true;
-    socket.send(`start ${JSON.stringify(startPayload(run.question, run.brief))}`);
+    const payload = {
+      ...startPayload(run.question, run.brief),
+      headers: buildKeyHeaders(),
+    };
+    socket.send(`start ${JSON.stringify(payload)}`);
     heartbeat = window.setInterval(() => socket.readyState === WebSocket.OPEN && socket.send('ping'), 30_000);
   };
 
