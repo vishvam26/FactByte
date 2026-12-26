@@ -6,6 +6,7 @@
 
 *Research any Computer Science, IT, or emerging technology topic with live cited reports — and verify whether photos, videos, or text are AI-generated or real, 100% free and locally.*
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-factbyte.vercel.app-2E3D28?style=for-the-badge&logo=vercel&logoColor=A9B887)](https://factbyte.vercel.app/)
 ![Next.js](https://img.shields.io/badge/Next.js-14-2E3D28?style=for-the-badge&logo=next.js&logoColor=E8E9DF)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.10+-2E3D28?style=for-the-badge&logo=fastapi&logoColor=A9B887)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-3.4-2E3D28?style=for-the-badge&logo=tailwindcss&logoColor=A9B887)
@@ -13,6 +14,10 @@
 ![License](https://img.shields.io/badge/License-Apache%202.0-A9B887?style=for-the-badge&labelColor=2E3D28)
 
 <br /><br />
+
+**Try it live:** [https://factbyte.vercel.app](https://factbyte.vercel.app/) · **GitHub:** [github.com/vishvam26/FactByte](https://github.com/vishvam26/FactByte)
+
+<br />
 
 <img src="assets/factbyte-home.jpg" alt="FactByte Home — All-Technology Research with Interactive Pixel Companion" width="90%" />
 
