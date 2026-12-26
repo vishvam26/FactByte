@@ -1,0 +1,57 @@
+# === Secrets & Environment Variables (NEVER commit to GitHub) ===
+.env
+.env.*
+!.env.example
+!.env.free-tech.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.*
+credentials.*
+.envrc
+
+# === Local User Data & Generated Reports ===
+data/
+outputs/
+!frontend/nextjs/app/outputs/
+my-docs/
+logs/
+*.log
+*.sqlite
+*.db
+server_log.txt
+
+# === Python Virtual Envs & Caches ===
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+dist/
+build/
+
+# === Node.js & Next.js ===
+node_modules/
+.next/
+frontend/nextjs/.next/
+frontend/nextjs/out/
+*.tsbuildinfo
+npm-debug.log*
+package-lock.json
+!frontend/nextjs/package-lock.json
+
+# === IDE, Editor & OS Files ===
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.orig
+*.lock

@@ -1,0 +1,629 @@
+'use client';
+
+import { useEffect, useId, useRef, useState } from 'react';
+import { reportLabel, type BriefValue } from '@/lib/research/brief';
+import { MCP_PRESETS, checkMcp, formatMcp, mcpPlaceholders, togglePreset } from '@/lib/research/mcp';
+import { MCP_STRATEGIES, REPORT_TYPES, SOURCES, SitesEditor, TONES, type Option } from './Brief';
+import { useBackend, type BackendStatus } from './backend';
+import { closeSettings, openSettings, useBrief, useSettingsTab, type SettingsTab } from './preferences';
+
+const MCP_DOCS = '#';
+
+const TABS: { id: SettingsTab; label: string }[] = [
+  { id: 'research', label: 'Research' },
+  { id: 'mcp', label: 'MCP servers' },
+  { id: 'documents', label: 'Documents' },
+  { id: 'apikeys', label: 'API Keys' },
+];
+
+const STATUS_WORD: Record<BackendStatus, string> = { online: 'Online', offline: 'Offline', checking: 'Checking' };
+
+const plain = (label: string) => label.replace(/^(a|an|the) /, '').replace(/^./, (c) => c.toUpperCase());
+
+const GearIcon = () => (
+  <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+    <path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7" />
+    <rect x="9" y="3" width="3" height="3" />
+    <rect x="4" y="10" width="3" height="3" />
+  </svg>
+);
+
+export function SettingsButton() {
+  const backend = useBackend();
+  const tab = useSettingsTab();
+  const offline = backend.status === 'offline';
+  return (
+    <button
+      type="button"
+      onClick={() => openSettings(offline ? 'apikeys' : 'research')}
+      aria-haspopup="dialog"
+      aria-expanded={tab !== null}
+      aria-label={offline ? 'Settings, backend offline' : 'Settings'}
+      className="relative inline-flex h-[38px] items-center gap-2 px-[11px] text-[13.5px] font-medium text-ink-2 transition-colors hover:text-ink"
+    >
+      <GearIcon />
+      <span className="hidden sm:inline">Settings</span>
+      {offline && <i className="absolute right-1 top-1.5 h-[7px] w-[7px] bg-rubric" aria-hidden="true" />}
+    </button>
+  );
+}
+
+function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (checked: boolean) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`relative h-6 w-11 flex-none transition-colors ${checked ? 'bg-ink' : 'shadow-[inset_0_0_0_1px_rgba(29,25,21,0.4)]'}`}
+    >
+      <i className={`absolute top-[5px] h-[14px] w-[14px] transition-all ${checked ? 'left-[25px] bg-rubric' : 'left-[5px] bg-ink-3'}`} aria-hidden="true" />
+    </button>
+  );
+}
+
+function Section({ title, hint, aside, children }: { title: string; hint?: React.ReactNode; aside?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <section className="border-b border-rule-soft py-6 first:pt-0 last:border-0 last:pb-0">
+      <div className="flex items-start justify-between gap-6">
+        <div>
+          <h3 className="text-[15px] font-semibold">{title}</h3>
+          {hint && <p className="mt-1 max-w-[40em] text-[13.5px] leading-snug text-ink-3">{hint}</p>}
+        </div>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+const card =
+  'flex cursor-pointer items-start gap-3 bg-paper px-4 py-3 shadow-[inset_0_0_0_1px_rgba(29,25,21,0.14)] transition-shadow hover:shadow-[inset_0_0_0_1px_rgba(29,25,21,0.4)] has-[:checked]:shadow-[inset_0_0_0_1px_#1A1612] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink';
+
+function Radios({ name, label, options, value, onChange, columns = 2 }: { name: string; label: string; options: Option[]; value: string; onChange: (value: string) => void; columns?: 1 | 2 | 3 }) {
+  const cols = { 1: '', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' }[columns];
+  return (
+    <div role="radiogroup" aria-label={label} className={`mt-4 grid gap-2 ${cols}`}>
+      {options.map((o) => (
+        <label key={o.value} className={card}>
+          <input type="radio" name={name} value={o.value} checked={o.value === value} onChange={() => onChange(o.value)} className="sr-only" />
+          <i className={`mt-[7px] h-[7px] w-[7px] flex-none ${o.value === value ? 'bg-rubric' : 'shadow-[inset_0_0_0_1px_#5F574B]'}`} aria-hidden="true" />
+          <span>
+            <span className="block text-[14.5px] font-medium leading-snug">{plain(o.label)}</span>
+            {o.hint && <span className="mt-0.5 block text-[12.5px] leading-snug text-ink-3">{o.hint}</span>}
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function ResearchPanel({ brief, onChange }: { brief: BriefValue; onChange: (brief: BriefValue) => void }) {
+  const tone = TONES.find((t) => t.value === brief.tone);
+  return (
+    <>
+      <p className="mb-6 text-[14px] leading-snug text-ink-2">
+        Defaults for new research. The sentence on the home page changes the same settings, for a quick change before you start.
+      </p>
+      <Section title="Report">
+        <Radios name="report_type" label="Report" options={REPORT_TYPES} value={brief.report_type} onChange={(report_type) => onChange({ ...brief, report_type })} />
+      </Section>
+      <Section title="Sources">
+        <Radios name="report_source" label="Sources" options={SOURCES} value={brief.report_source} onChange={(report_source) => onChange({ ...brief, report_source })} columns={3} />
+      </Section>
+      <Section title="Tone" hint={tone?.hint}>
+        <div role="radiogroup" aria-label="Tone" className="mt-4 flex flex-wrap gap-1.5">
+          {TONES.map((t) => (
+            <label
+              key={t.value}
+              title={t.hint}
+              className="inline-flex h-8 cursor-pointer items-center bg-paper px-3 text-[13px] shadow-[inset_0_0_0_1px_rgba(29,25,21,0.2)] transition-colors hover:shadow-[inset_0_0_0_1px_rgba(29,25,21,0.5)] has-[:checked]:bg-ink has-[:checked]:text-paper-hi has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink"
+            >
+              <input type="radio" name="tone" value={t.value} checked={t.value === brief.tone} onChange={() => onChange({ ...brief, tone: t.value })} className="sr-only" />
+              {t.value}
+            </label>
+          ))}
+        </div>
+      </Section>
+      <Section title="Sites" hint={brief.report_source === 'local' ? 'Only applies when research reads the web.' : 'Only read these sites. Leave it empty to read any site.'}>
+        <SitesEditor value={brief.domains} onChange={(domains) => onChange({ ...brief, domains })} />
+      </Section>
+    </>
+  );
+}
+
+function McpPanel({ brief, onChange }: { brief: BriefValue; onChange: (brief: BriefValue) => void }) {
+  const id = useId();
+  const check = checkMcp(brief.mcp_configs);
+  const placeholders = mcpPlaceholders(check.servers);
+  const setConfigs = (mcp_configs: string) => onChange({ ...brief, mcp_configs });
+
+  return (
+    <>
+      <Section
+        title="Use MCP servers"
+        hint="Let the researchers query your own tools and data through the Model Context Protocol, next to the web."
+        aside={<Toggle checked={brief.mcp_enabled} onChange={(mcp_enabled) => onChange({ ...brief, mcp_enabled })} label="Use MCP servers" />}
+      >
+        {!brief.mcp_enabled && <p className="mt-4 text-[13.5px] text-ink-3">Off. Research reads only the web and your documents.</p>}
+      </Section>
+      {brief.mcp_enabled && (
+        <>
+          <Section title="When to ask them">
+            <Radios name="mcp_strategy" label="When to ask the MCP servers" options={MCP_STRATEGIES} value={brief.mcp_strategy} onChange={(mcp_strategy) => onChange({ ...brief, mcp_strategy })} />
+          </Section>
+          <Section title="Servers" hint="Add a preset and fill in its keys, or paste your own list.">
+            <div className="mt-4 grid gap-2 sm:grid-cols-3" role="group" aria-label="Presets">
+              {MCP_PRESETS.map((p) => {
+                const added = check.servers.some((s) => s.name === p.server.name);
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={added}
+                    disabled={check.state === 'invalid'}
+                    onClick={() => {
+                      const next = togglePreset(brief.mcp_configs, p);
+                      if (next !== null) setConfigs(next);
+                    }}
+                    className="flex items-start gap-3 bg-paper px-4 py-3 text-left shadow-[inset_0_0_0_1px_rgba(29,25,21,0.14)] transition-shadow hover:shadow-[inset_0_0_0_1px_rgba(29,25,21,0.4)] disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:shadow-[inset_0_0_0_1px_#1A1612]"
+                  >
+                    <span className={`mt-px grid h-4 w-4 flex-none place-items-center font-code text-[11px] leading-none ${added ? 'bg-ink text-paper-hi' : 'shadow-[inset_0_0_0_1px_#5F574B]'}`} aria-hidden="true">
+                      {added ? '✓' : '+'}
+                    </span>
+                    <span>
+                      <span className="block text-[14px] font-medium leading-snug">{p.label}</span>
+                      <span className="mt-0.5 block text-[12.5px] leading-snug text-ink-3">{p.hint}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-5 flex items-end justify-between gap-3">
+              <label htmlFor={`${id}-json`} className="gr-meta">
+                Config, as JSON
+              </label>
+              <div className="flex gap-4 text-[13px] font-medium">
+                <button type="button" onClick={() => setConfigs(formatMcp(brief.mcp_configs))} disabled={check.state !== 'ready'} className="text-ink-2 hover:text-ink disabled:opacity-40">
+                  Format
+                </button>
+                <button type="button" onClick={() => setConfigs('')} disabled={!brief.mcp_configs.trim()} className="text-ink-2 hover:text-ink disabled:opacity-40">
+                  Clear
+                </button>
+              </div>
+            </div>
+            <textarea
+              id={`${id}-json`}
+              rows={11}
+              spellCheck={false}
+              value={brief.mcp_configs}
+              onChange={(e) => setConfigs(e.target.value)}
+              placeholder={'[\n  { "name": "my-server", "command": "npx", "args": ["-y", "my-mcp-server"], "env": {} }\n]'}
+              aria-invalid={check.state === 'invalid'}
+              aria-describedby={`${id}-check`}
+              className="gr-input gr-scroll mt-2 w-full resize-y bg-paper px-4 py-3 font-code text-[12px] leading-relaxed outline-none shadow-[inset_0_0_0_1px_rgba(29,25,21,0.26)] focus:shadow-[inset_0_0_0_1px_#1A1612] aria-[invalid=true]:shadow-[inset_0_0_0_1px_#B8381C]"
+            />
+            <div id={`${id}-check`} role="status" className="mt-2 space-y-1 font-code text-[11.5px] leading-relaxed">
+              <p className={check.state === 'invalid' ? 'text-rubric' : 'text-ink-3'}>{check.message}</p>
+              {placeholders.length > 0 && <p className="text-rubric">Replace the placeholder values before you run: {placeholders.join(', ')}.</p>}
+            </div>
+            <p className="mt-4 text-[13px] leading-snug text-ink-3">
+              Each server needs a <code className="font-code text-[12px] text-ink-2">name</code>, and either a <code className="font-code text-[12px] text-ink-2">command</code> with{' '}
+              <code className="font-code text-[12px] text-ink-2">args</code> and <code className="font-code text-[12px] text-ink-2">env</code>, or a{' '}
+              <code className="font-code text-[12px] text-ink-2">connection_url</code>.{' '}
+              <a href={MCP_DOCS} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline decoration-rule underline-offset-4 hover:text-rubric">
+                How MCP configs work
+              </a>
+            </p>
+          </Section>
+        </>
+      )}
+    </>
+  );
+}
+
+function DocumentsPanel({ brief, onChange }: { brief: BriefValue; onChange: (brief: BriefValue) => void }) {
+  const backend = useBackend();
+  const picker = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(0);
+  const [problem, setProblem] = useState('');
+  const [confirming, setConfirming] = useState<string | null>(null);
+
+  if (backend.status !== 'online') {
+    return (
+      <Section title="Documents on the backend" hint={backend.status === 'checking' ? 'Checking the connection.' : 'The backend is not reachable, so its documents cannot be listed.'}>
+        {backend.status === 'offline' && (
+          <button type="button" className="gr-btn-line mt-4" onClick={() => openSettings('apikeys')}>
+            Backend settings
+          </button>
+        )}
+      </Section>
+    );
+  }
+
+  const add = async (list: FileList | null) => {
+    const files = Array.from(list ?? []);
+    if (!files.length) return;
+    setProblem('');
+    setUploading(files.length);
+    try {
+      await Promise.all(files.map(backend.upload));
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : String(e));
+    }
+    setUploading(0);
+    await backend.check();
+  };
+
+  const remove = async (name: string) => {
+    setConfirming(null);
+    setProblem('');
+    try {
+      await backend.remove(name);
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const docs = backend.documents;
+  return (
+    <Section
+      title="Documents on the backend"
+      hint="Research reads these when its sources include your documents."
+      aside={
+        <>
+          <button type="button" className="gr-btn-line flex-none" onClick={() => picker.current?.click()} disabled={uploading > 0}>
+            {uploading ? 'Uploading' : '+ Add files'}
+          </button>
+          <input
+            ref={picker}
+            type="file"
+            multiple
+            accept=".pdf,.docx,.doc,.txt,.md,.csv,.xlsx,.pptx,.html"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={(e) => {
+              void add(e.target.files);
+              e.target.value = '';
+            }}
+          />
+        </>
+      }
+    >
+      <p className="sr-only" role="status">
+        {uploading ? `Uploading ${uploading} file${uploading === 1 ? '' : 's'}` : ''}
+      </p>
+      {problem && (
+        <p role="alert" className="mt-4 text-[13.5px] leading-snug text-rubric">
+          {problem}
+        </p>
+      )}
+      {docs.length > 0 && brief.report_source === 'web' && (
+        <p className="mt-4 text-[13.5px] leading-snug text-ink-2">
+          Research reads only the web right now.{' '}
+          <button type="button" className="font-medium underline decoration-rule underline-offset-4 hover:text-rubric" onClick={() => onChange({ ...brief, report_source: 'hybrid' })}>
+            Read these documents too
+          </button>
+        </p>
+      )}
+      {docs.length ? (
+        <ul className="mt-4 border-t border-rule-soft" aria-label="Documents">
+          {docs.map((name) => (
+            <li key={name} className="flex min-h-[48px] items-center justify-between gap-4 border-b border-rule-soft py-2">
+              <span className="min-w-0 truncate text-[14px] font-medium">{name}</span>
+              {confirming === name ? (
+                <span className="flex flex-none items-center gap-3 text-[13px]">
+                  <span className="text-ink-3">Remove from the backend?</span>
+                  <button type="button" className="font-medium text-rubric hover:underline" onClick={() => void remove(name)}>
+                    Remove
+                  </button>
+                  <button type="button" className="font-medium text-ink-2 hover:text-ink" onClick={() => setConfirming(null)}>
+                    Keep
+                  </button>
+                </span>
+              ) : (
+                <button type="button" aria-label={`Remove ${name}`} className="flex-none text-[13px] font-medium text-ink-3 hover:text-rubric" onClick={() => setConfirming(name)}>
+                  Remove
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-4 text-[13.5px] leading-snug text-ink-3">No documents yet. Add PDFs, Word files, spreadsheets or text, and research can read them.</p>
+      )}
+    </Section>
+  );
+}
+
+function ApiKeysPanel() {
+  const backend = useBackend();
+  const [provider, setProvider] = useState<'gemini' | 'openai'>('gemini');
+  const [geminiKey, setGeminiKey] = useState('');
+  const [openaiKey, setOpenaiKey] = useState('');
+  const [tavilyKey, setTavilyKey] = useState('');
+  const [status, setStatus] = useState<{
+    has_gemini: boolean;
+    has_openai: boolean;
+    has_tavily: boolean;
+    provider: string;
+  } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    if (!backend.host || backend.status !== 'online') return;
+    fetch(`${backend.host.replace(/\/+$/, '')}/api/config/keys`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return;
+        setStatus(d);
+        setProvider(d.provider === 'openai' ? 'openai' : 'gemini');
+      })
+      .catch(() => {});
+  }, [backend.host, backend.status]);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setMsg('');
+    setErr('');
+    try {
+      const res = await fetch(`${backend.host.replace(/\/+$/, '')}/api/config/keys`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider,
+          google_api_key: geminiKey || null,
+          openai_api_key: openaiKey || null,
+          tavily_api_key: tavilyKey || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.detail || `Error ${res.status}`);
+      setStatus(data);
+      setGeminiKey('');
+      setOpenaiKey('');
+      setTavilyKey('');
+      setMsg('API keys saved to local .env and activated immediately.');
+    } catch (e2) {
+      setErr(e2 instanceof Error ? e2.message : String(e2));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Section title="API Keys &amp; Models" hint="Saved locally to .env (never committed to GitHub).">
+      <p className="mt-2 text-[13.5px] leading-relaxed text-ink-2">
+        Use a <strong>Free Google Gemini API key</strong> to run FactByte research at ₹0 / $0 with DuckDuckGo &amp; arXiv.
+        Or optionally add OpenAI / Tavily keys for premium research quality.
+      </p>
+
+      {/* Step-by-step guide */}
+      <div className="mt-4 border border-sage/70 bg-sage/15 p-3.5 text-[13px] leading-relaxed text-ink">
+        <p className="font-code text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink">
+          How to get a FREE Gemini API Key (30 sec)
+        </p>
+        <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-ink-2">
+          <li>
+            Open{' '}
+            <a
+              href="https://aistudio.google.com/app/apikey"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-ink underline decoration-sage-dark underline-offset-2"
+            >
+              aistudio.google.com/app/apikey
+            </a>
+          </li>
+          <li>Sign in with your Google account and click <strong>Create API key</strong>.</li>
+          <li>Copy the key and paste it below.</li>
+        </ol>
+      </div>
+
+      <form onSubmit={(e) => void save(e)} className="mt-5 space-y-4">
+        <div>
+          <span className="block font-code text-[10.5px] uppercase tracking-[0.12em] text-ink-3">Active Provider</span>
+          <div className="mt-2 inline-flex border border-rule bg-paper p-0.5">
+            <button
+              type="button"
+              onClick={() => setProvider('gemini')}
+              className={`px-3 py-1.5 font-code text-[11px] uppercase tracking-[0.08em] ${provider === 'gemini' ? 'bg-ink text-paper-hi' : 'text-ink-2'}`}
+            >
+              Gemini (Free)
+            </button>
+            <button
+              type="button"
+              onClick={() => setProvider('openai')}
+              className={`px-3 py-1.5 font-code text-[11px] uppercase tracking-[0.08em] ${provider === 'openai' ? 'bg-ink text-paper-hi' : 'text-ink-2'}`}
+            >
+              OpenAI (Premium)
+            </button>
+          </div>
+        </div>
+
+        <label className="block">
+          <span className="flex items-center justify-between font-code text-[10.5px] uppercase tracking-[0.12em] text-ink-3">
+            <span>Google Gemini API Key (Free)</span>
+            <span className={status?.has_gemini ? 'text-ink' : 'text-alert'}>{status?.has_gemini ? '✓ Set' : 'Not set'}</span>
+          </span>
+          <input
+            type="password"
+            value={geminiKey}
+            onChange={(e) => setGeminiKey(e.target.value)}
+            placeholder={status?.has_gemini ? '•••••••• (already saved — enter new to replace)' : 'AIza...'}
+            className="gr-input mt-1.5 h-10 w-full bg-paper px-3 font-code text-[12.5px] outline-none shadow-[inset_0_0_0_1px_rgba(46,61,40,0.24)] focus:shadow-[inset_0_0_0_1px_#2E3D28]"
+          />
+        </label>
+
+        <label className="block">
+          <span className="flex items-center justify-between font-code text-[10.5px] uppercase tracking-[0.12em] text-ink-3">
+            <span>OpenAI API Key (Optional Premium)</span>
+            <span className="text-ink-3">{status?.has_openai ? '✓ Set' : 'Optional'}</span>
+          </span>
+          <input
+            type="password"
+            value={openaiKey}
+            onChange={(e) => setOpenaiKey(e.target.value)}
+            placeholder={status?.has_openai ? '•••••••• (already saved)' : 'sk-...'}
+            className="gr-input mt-1.5 h-10 w-full bg-paper px-3 font-code text-[12.5px] outline-none shadow-[inset_0_0_0_1px_rgba(46,61,40,0.24)] focus:shadow-[inset_0_0_0_1px_#2E3D28]"
+          />
+        </label>
+
+        <label className="block">
+          <span className="flex items-center justify-between font-code text-[10.5px] uppercase tracking-[0.12em] text-ink-3">
+            <span>Tavily Search Key (Optional Premium Search)</span>
+            <span className="text-ink-3">{status?.has_tavily ? '✓ Set' : 'Uses free DuckDuckGo'}</span>
+          </span>
+          <input
+            type="password"
+            value={tavilyKey}
+            onChange={(e) => setTavilyKey(e.target.value)}
+            placeholder={status?.has_tavily ? '•••••••• (already saved)' : 'tvly-...'}
+            className="gr-input mt-1.5 h-10 w-full bg-paper px-3 font-code text-[12.5px] outline-none shadow-[inset_0_0_0_1px_rgba(46,61,40,0.24)] focus:shadow-[inset_0_0_0_1px_#2E3D28]"
+          />
+        </label>
+
+        {err && <p className="text-[13px] text-alert">{err}</p>}
+        {msg && <p className="text-[13px] font-medium text-ink">✓ {msg}</p>}
+
+        <div className="flex items-center justify-between gap-4 pt-1">
+          <span className="text-[12px] text-ink-3">Media &amp; Text Verifier work with zero API keys.</span>
+          <button type="submit" disabled={saving || backend.status === 'offline'} className="gr-btn h-10">
+            {saving ? 'Saving…' : 'Save keys'}
+          </button>
+        </div>
+      </form>
+    </Section>
+  );
+}
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([tabindex="-1"]), textarea, [tabindex]:not([tabindex="-1"])';
+
+function Dialog({ tab }: { tab: SettingsTab }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const [brief, setBrief] = useBrief();
+  const backend = useBackend();
+  const mcp = checkMcp(brief.mcp_configs);
+
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    panel.current?.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeSettings();
+        return;
+      }
+      if (e.key !== 'Tab' || !panel.current) return;
+      const focusable = Array.from(panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.offsetParent !== null);
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last?.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = overflow;
+      opener?.focus();
+    };
+  }, []);
+
+  const hints: Record<SettingsTab, string> = {
+    research: reportLabel(brief.report_type),
+    mcp: !brief.mcp_enabled ? 'Off' : mcp.state === 'invalid' ? 'Fix' : String(mcp.servers.length),
+    documents: backend.status === 'online' ? String(backend.documents.length) : '–',
+    apikeys: STATUS_WORD[backend.status],
+  };
+
+  const move = (by: number) => {
+    const i = TABS.findIndex((t) => t.id === tab);
+    const next = TABS[(i + by + TABS.length) % TABS.length].id;
+    openSettings(next);
+    requestAnimationFrame(() => document.getElementById(`settings-tab-${next}`)?.focus());
+  };
+
+  return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center sm:p-6">
+      <button type="button" tabIndex={-1} aria-hidden="true" className="absolute inset-0 cursor-default bg-ink/30 backdrop-blur-[2px]" onClick={closeSettings} />
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="gr-in relative flex h-full w-full min-w-0 flex-col bg-paper-hi shadow-[0_40px_90px_-40px_rgba(26,22,18,0.7),0_0_0_1px_rgba(29,25,21,0.14)] sm:h-[min(700px,calc(100vh-48px))] sm:w-[min(880px,100%)]"
+      >
+        <header className="flex flex-none items-center justify-between border-b border-rule-soft px-5 py-3.5 sm:px-7">
+          <h2 id={titleId} className="font-display text-[23px] font-semibold tracking-[-0.02em]">
+            Settings
+          </h2>
+          <button type="button" onClick={closeSettings} aria-label="Close settings" className="grid h-9 w-9 place-items-center text-[20px] text-ink-2 hover:text-rubric">
+            ×
+          </button>
+        </header>
+        <div className="flex min-h-0 flex-1 flex-col sm:grid sm:grid-cols-[200px_minmax(0,1fr)]">
+          <div
+            role="tablist"
+            aria-label="Settings sections"
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown' || e.key === 'ArrowRight') move(1);
+              else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') move(-1);
+              else return;
+              e.preventDefault();
+            }}
+            className="gr-scroll flex flex-none overflow-x-auto border-b border-rule-soft px-2 sm:flex-col sm:overflow-visible sm:border-b-0 sm:border-r sm:px-0 sm:py-3"
+          >
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                id={`settings-tab-${t.id}`}
+                type="button"
+                role="tab"
+                aria-selected={t.id === tab}
+                aria-controls="settings-panel"
+                tabIndex={t.id === tab ? 0 : -1}
+                onClick={() => openSettings(t.id)}
+                className="flex flex-none items-baseline justify-between gap-3 whitespace-nowrap border-b-2 border-transparent px-3 py-3 text-left text-[14px] font-medium text-ink-2 transition-colors hover:text-ink aria-selected:border-rubric aria-selected:text-ink sm:border-b-0 sm:border-l-2 sm:px-5 sm:py-2.5 sm:aria-selected:bg-paper"
+              >
+                {t.label}
+                <span className={`font-code text-[10.5px] tabular-nums ${t.id === 'mcp' && hints.mcp === 'Fix' ? 'text-rubric' : t.id === 'apikeys' && backend.status === 'offline' ? 'text-alert' : 'text-ink-3'}`}>
+                  {hints[t.id]}
+                </span>
+              </button>
+            ))}
+          </div>
+          <div id="settings-panel" role="tabpanel" aria-labelledby={`settings-tab-${tab}`} className="gr-scroll min-h-0 flex-1 overflow-auto px-5 py-6 sm:px-8 sm:py-7">
+            {tab === 'research' && <ResearchPanel brief={brief} onChange={setBrief} />}
+            {tab === 'mcp' && <McpPanel brief={brief} onChange={setBrief} />}
+            {tab === 'documents' && <DocumentsPanel brief={brief} onChange={setBrief} />}
+            {tab === 'apikeys' && <ApiKeysPanel />}
+          </div>
+        </div>
+        <footer className="flex flex-none items-center justify-between gap-4 border-t border-rule-soft px-5 py-3 sm:px-7">
+          <p className="text-[12.5px] leading-snug text-ink-3">Saved in this browser as you go. New research uses these settings.</p>
+          <button type="button" className="gr-btn flex-none" onClick={closeSettings}>
+            Done
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+export function SettingsDialog() {
+  const tab = useSettingsTab();
+  return tab === null ? null : <Dialog tab={tab} />;
+}
