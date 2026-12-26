@@ -183,13 +183,18 @@ export default function HomeScreen({
             </p>
           )}
           {offline && (
-            <p role="alert" className="mt-3 text-[14px] leading-snug text-rubric">
-              Cannot reach the backend at {backend.host || 'localhost:8000'}. Start it with <code className="font-code text-[12.5px]">python main.py</code>, or{' '}
-              <button type="button" className="font-medium underline underline-offset-4" onClick={() => openSettings('apikeys')}>
-                change the address in Settings
+            <div role="status" className="mt-3 flex flex-wrap items-center justify-between gap-2 border border-sage/70 bg-sage/15 px-3.5 py-2.5 text-[13.5px] leading-snug text-ink-2">
+              <span>
+                Server is waking up (first load may take ~30s on free tier). You can also{' '}
+                <button type="button" className="font-medium text-ink underline decoration-sage-dark underline-offset-4" onClick={() => openSettings('apikeys')}>
+                  add your free API key
+                </button>{' '}
+                in the meantime.
+              </span>
+              <button type="button" className="font-code text-[11px] uppercase tracking-[0.08em] text-ink underline underline-offset-4 hover:text-sage-dark" onClick={() => void backend.check()}>
+                Retry
               </button>
-              .
-            </p>
+            </div>
           )}
           <div className="mt-5">
             <Brief value={brief} onChange={setBrief} openField={openField} documents={backend.status === 'online' ? backend.documents.length : undefined} />

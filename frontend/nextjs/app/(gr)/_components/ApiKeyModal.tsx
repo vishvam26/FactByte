@@ -8,8 +8,8 @@ const DISMISS_KEY = 'factbyte-api-modal-dismissed';
 
 /**
  * First-open BYOK (Bring Your Own Key) popup.
- * Keys are saved ONLY in this user's own browser localStorage —
- * never written to or shared across users on the deployed server.
+ * Opens immediately on first visit when no browser key is saved —
+ * even while a free-tier backend is waking up.
  */
 export default function ApiKeyModal() {
   const backend = useBackend();
@@ -24,17 +24,19 @@ export default function ApiKeyModal() {
     if (typeof window === 'undefined') return;
     if (localStorage.getItem(DISMISS_KEY) === '1') return;
     if (hasLocalUserKey(getUserKeys())) return;
+    setOpen(true);
+  }, []);
 
-    // Also skip if the backend itself already has a local .env key (e.g. local dev)
-    if (backend.host && backend.status === 'online') {
-      fetch(`${backend.host.replace(/\/+$/, '')}/api/config/keys`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d: { configured?: boolean } | null) => {
-          if (d && !d.configured) setOpen(true);
-        })
-        .catch(() => setOpen(true));
-    }
-  }, [backend.host, backend.status]);
+  // Auto-hide only if backend reports it already has a server-side key (local dev)
+  useEffect(() => {
+    if (!open || !backend.host || backend.status !== 'online') return;
+    fetch(`${backend.host.replace(/\/+$/, '')}/api/config/keys`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { configured?: boolean } | null) => {
+        if (d?.configured) setOpen(false);
+      })
+      .catch(() => {});
+  }, [open, backend.host, backend.status]);
 
   if (!open) return null;
 
