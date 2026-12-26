@@ -14,9 +14,17 @@
 
 <br /><br />
 
-<img src="assets/factbyte-hq.jpg" alt="FactByte HQ — Live Animated Multi-Agent Research Monitor" width="90%" />
+<img src="assets/factbyte-home.jpg" alt="FactByte Home — All-Technology Research with Interactive Pixel Companion" width="90%" />
 
 </div>
+
+---
+
+## Screenshots
+
+| Home — Tech Research & Interactive Companion | Live Research Monitor — `FACTBYTE HQ` |
+| :---: | :---: |
+| ![FactByte Home](assets/factbyte-home.jpg) | ![FactByte HQ](assets/factbyte-hq.jpg) |
 
 ---
 
